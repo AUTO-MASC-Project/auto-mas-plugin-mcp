@@ -7,6 +7,7 @@ import type { UiRegistry } from '@auto-mas/plugin-sdk/server/ui'
 import { type ConsoleApi, idField, operation, record } from './tools.ts'
 import { consoleTools } from './console.ts'
 import { editorTools } from './editors.ts'
+import { blocklyTools } from './blockly.ts'
 
 const tools = [
   operation('list_scripts', '列出可用脚本托管', 'scripts.list'),
@@ -16,7 +17,7 @@ const tools = [
   operation('run_script', '启动一个已配置的托管', 'scripts.run', true, { id: idField }),
   operation('run_queue', '启动一个已配置的调度队列', 'queues.run', true, { id: idField }),
   operation('stop_run', '停止指定 ID 的运行', 'runs.stop', true, { id: idField }),
-  ...consoleTools, ...editorTools,
+  ...consoleTools, ...editorTools, ...blocklyTools,
 ]
 
 export function mcp(ctx: Parameters<UiRegistry['route']>[0], runtime: FeatureRuntime) {
@@ -56,7 +57,7 @@ export function mcp(ctx: Parameters<UiRegistry['route']>[0], runtime: FeatureRun
     }
     const server = new Server({ name: 'cordis-mas', version: runtime.version }, {
       capabilities: { tools: {} },
-      instructions: '先用 ui_catalog 发现页面和操作。表单先预览再提交，原生编辑器用 editor_open。操作使用当前管理员权限，修改、发布、执行及删除前请确认用户意图。',
+      instructions: '先用 ui_catalog 发现页面和操作。表单先预览再提交，原生编辑器用 editor_open，积木从 blockly_toolbox 开始。操作使用当前管理员权限，修改、发布、执行及删除前请确认用户意图。',
     })
     server.setRequestHandler(ListToolsRequestSchema, () => ({
       tools: tools.filter(tool => tool.available(ui)).map(tool => tool.definition),

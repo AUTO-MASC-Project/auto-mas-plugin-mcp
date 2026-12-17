@@ -10,6 +10,8 @@ const guides: Record<string, string> = {
   'queues.config': '调度队列。用 editor_open / editor_save，kind=queue。queues.preflight 可预检，queues.results 查看结果。',
   'plans.get': '计划。用 editor_open / editor_save，kind=plan。plans.context 用 {planId,scriptId?,accountId?}，plans.preview 可再传 days。',
   'plugins.detail': '插件配置。用 editor_open / editor_save，kind=plugin。plugins.profile-switch 用 {id,profileId}，plugins.toggle 用 {id,enabled}。',
+  'blockly.projects': '节点编辑器。blockly_toolbox 查看积木，blockly_list、blockly_open、blockly_preview、blockly_save 编辑，blockly_publish 发布，kind=node。',
+  'workflows.list': '工作流。workflows.sources 列出触发器、托管、队列、发布节点和插件参数。用 blockly_save 保存画布，kind=workflow。workflows.enable 用 {id,enabled}，workflows.start 用 {id,threadId?,payload?}，workflows.runs 用 {workflowId?}，workflows.run / stop / retry / confirm 用运行 {id}。',
 }
 
 async function catalog({ ui, call }: ConsoleApi, args: Input) {

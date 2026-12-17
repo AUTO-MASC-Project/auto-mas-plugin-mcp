@@ -31,8 +31,8 @@
     "hidden": false,
     "category": "core",
     "description": {
-      "zh": "通过 MCP 浏览控制台、编辑表单和调度配置、管理任务与运行记录",
-      "en": "Browse console pages, edit forms and schedules, and manage tasks and runs via MCP"
+      "zh": "通过 MCP 浏览控制台、编辑表单和 Blockly 积木、管理任务与运行记录",
+      "en": "Browse console pages, edit forms and Blockly workspaces, and manage tasks and runs via MCP"
     }
   },
   "autoMas": {

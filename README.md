@@ -36,6 +36,49 @@ MAA 的 CLI 任务可用 `ui_query` 查询 `maa.task.settings`，传入 `scriptI
 
 保留原有的 `list_scripts`、`list_queues`、`list_history`、`get_run_logs`、`run_script`、`run_queue` 和 `stop_run`，按对应服务的可用状态列出。
 
+## Blockly 节点与工作流
+
+启用 Blockly 插件。工作流还需要调度中心，调用已发布节点需要 Node.js 执行插件。工具箱和连接检查由提供 `blockly.toolbox` 查询的 Blockly 版本支持。插件停用时，工作流列表、详情和运行操作仍可从调度中心的 `workflows.*` 查询或操作访问。
+
+| 工具 | 用法 |
+| --- | --- |
+| `blockly_toolbox` | 传 `kind` 为 `node` 或 `workflow`。按 `search` 搜索分类、类型、节点或选项，读取可拼接的 `template`、字段、插槽和完整 `example`。 |
+| `blockly_list` | 按 `kind` 列出节点草稿及发布版本，或工作流列表。 |
+| `blockly_open` | 传 `kind` 和 `id` 读取画布及版本。大画布可用 `outline: true` 查看连接关系，或传 `blockId` 检查单个积木。 |
+| `blockly_preview` | 在副本上应用修改，检查连接并返回节点的 Node.js 源码或工作流的编译程序。不会写入或执行。 |
+| `blockly_save` | 新建时传 `kind`、`name` 和 `workspace` 或 `edits`。修改时传 `id`、`revision` 和改动。节点可存未完成草稿，工作流保存时还会校验引用和运行设置。新工作流默认停用。 |
+| `blockly_publish` | 传已保存节点的 `id` 和 `revision` 发布版本。查询 `blockly.artifacts` 查看各版本端口。 |
+
+例如，先向 `blockly_preview` 传入以下参数，确认程序后向 `blockly_save` 提交同一组参数。
+
+```json
+{
+  "kind": "workflow",
+  "name": "手动记一条日志",
+  "edits": [
+    { "op": "insert", "block": { "type": "mas_wf_start_manual", "id": "start" } },
+    { "op": "insert", "parentId": "start", "block": { "type": "mas_wf_log", "id": "log" } },
+    { "op": "insert", "parentId": "log", "input": "VALUE", "block": { "type": "text", "id": "message", "fields": { "TEXT": "开始检查" } } }
+  ]
+}
+```
+
+随后用返回的工作流 ID 和版本提交局部修改。只改文字不需要重发整张画布。
+
+```json
+{
+  "kind": "workflow",
+  "id": "替换为工作流ID",
+  "revision": 1,
+  "edits": [{ "op": "update", "id": "message", "fields": { "TEXT": "检查完成" } }]
+}
+```
+
+- `insert` 和 `move` 省略 `parentId` 时放在画布顶层，可指定 `x`、`y`。指定父块后，默认插在下一条语句位置，传 `input` 则接入指定插槽。已占用的插槽需先移走原块或用 `replace` 替换。移动和删除默认接回后续语句，`stack: true` 则带走整串。`orphans` 列出未接入开始积木的顶层块。
+- `update` 可更改字段、折叠状态和顶层位置，工作流开始块和语句还支持 `enabled`。画布中的积木 ID 和保存记录的 ID 各自独立。修改遇到版本冲突时重新打开，核对他人的修改再提交。
+- 用 `ui_query` 查询 `workflows.sources` 获取当前托管、账号、队列、插件节点、触发器和运行限制。调用发布节点或插件节点时保留模板的 `extraState`。切换节点版本或插件变体时，使用对应模板并核对输入连接。
+- 显式传入的 `workspace` 会替换整张画布。`variables`、`masInitials` 和节点的 `inputs`、`outputs` 各自整体替换，工作流的 `options` 按键合并。预览不会启动任务。需要运行时，用 `ui_action` 调用 `workflows.start`，用返回的运行 ID 查询 `workflows.run`。
+
 ## 本地开发
 
 需要 Node.js 24+、Runtime `^0.11.6` 和宿主提供的插件 SDK `~0.1.5`。在 MASC 源码树中开发时，将本仓检出到 `external/plugin-mcp`，先在主仓安装工作区依赖并运行 `node packages/plugin-sdk/build.mjs`。独立检出时须另行提供兼容的 SDK peer，确保可解析 `@auto-mas/plugin-sdk/server/fields`。
