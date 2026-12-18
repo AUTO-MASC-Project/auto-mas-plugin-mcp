@@ -4,7 +4,7 @@
     "type": "git",
     "url": "git+https://github.com/AUTO-MASC-Project/auto-mas-plugin-mcp.git"
   },
-  "version": "0.1.4",
+  "version": "0.1.5",
   "license": "AGPL-3.0-only",
   "type": "module",
   "main": "./dist/index.js",
@@ -57,6 +57,7 @@
     "prepack": "node build.mjs"
   },
   "devDependencies": {
+    "@auto-mas/plugin-sdk": "0.1.7",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@types/node": "24.19.2",
     "cordis": "4.0.0-rc.13",
