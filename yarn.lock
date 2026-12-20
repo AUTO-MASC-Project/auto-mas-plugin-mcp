@@ -13,7 +13,6 @@ __metadata:
     "@modelcontextprotocol/sdk": "npm:1.32.2"
     "@types/node": "npm:24.19.2"
     cordis: "npm:4.0.0-rc.13"
-    jsonc-parser: "npm:3.3.1"
     schemastery: "npm:3.18.0"
     typescript: "npm:6.0.2"
   peerDependencies:
@@ -646,13 +645,6 @@ __metadata:
   version: 8.0.2
   resolution: "json-schema-typed@npm:8.0.2"
   checksum: 10c0/89f5e2fb1495483b705c027203c07277ee6bf2665165ad25a9cb55de5af7f72570326d13d32565180781e4083ad5c9688102f222baed7b353c2f39c1e02b0428
-  languageName: node
-  linkType: hard
-
-"jsonc-parser@npm:3.3.1":
-  version: 3.3.1
-  resolution: "jsonc-parser@npm:3.3.1"
-  checksum: 10c0/269c3ae0a0e4f907a914bf334306c384aabb9929bd8c99f909275ebd5c2d3bc70b9bcd119ad794f339dec9f24b6a4ee9cd5a8ab2e6435e730ad4075388fc2ab6
   languageName: node
   linkType: hard
 
