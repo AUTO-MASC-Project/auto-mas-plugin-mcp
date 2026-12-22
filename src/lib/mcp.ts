@@ -3,7 +3,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import type { AccessService } from '@auto-mas/plugin-sdk/server/access'
 import type { FeatureRuntime } from '@auto-mas/plugin-sdk/server/features'
-import type { UiRegistry } from '@auto-mas/plugin-sdk/server/ui'
+import type { UiAccess, UiRegistry } from '@auto-mas/plugin-sdk/server/ui'
 import { type ConsoleApi, idField, operation, record } from './tools.ts'
 import { consoleTools } from './console.ts'
 import { editorTools } from './editors.ts'
@@ -36,19 +36,22 @@ export function mcp(ctx: Parameters<UiRegistry['route']>[0], runtime: FeatureRun
       const access = ctx.get('mas.access') as AccessService | undefined
       return identity?.kind === 'account' && identity.userId === actor.userId && access?.principal(identity)?.role === 'admin'
     }
+    // Trusted local callers have no login account; everybody else keeps the limits of the own level.
+    const console: UiAccess = { actor, allows: requirement => actor.userId === undefined
+      || !!(ctx.get('mas.access') as AccessService | undefined)?.allows(actor, requirement) }
     const api: ConsoleApi = {
       ui,
       page(path) {
         if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) throw new Error('请输入控制台页面路径')
-        const access = { actor, allows: () => true }
-        const page = ui.resolve(path.length > 1 ? path.replace(/\/$/u, '') : path, access)
+        const page = ui.resolve(path.length > 1 ? path.replace(/\/$/u, '') : path, console)
         if (!page) throw new Error('页面不存在或对应插件未启用')
-        return ui.describePage(page, access)
+        return ui.describePage(page, console)
       },
       async call(mutation, id, args = {}) {
         const handler = (mutation ? ui.actions : ui.queries).get(id)
         if (!handler) throw new Error('当前插件未注册此' + (mutation ? '操作' : '查询') + '：' + id)
         if (!current()) throw new Error('访问权限已变更')
+        if (!ui.allowsHandler(console, mutation, id, args)) throw new Error('当前账号的等级不足以使用：' + id)
         const value = await handler(args, actor, current)
         if (mutation) runtime.publish()
         else if (!current()) throw new Error('访问权限已变更')
