@@ -30,7 +30,7 @@ const args = {
 }
 
 async function open(api: ConsoleApi, args: Input) {
-  const value = await api.call(false, args.kind === 'node' ? 'blockly.project' : 'blockly.workflow', { id: args.id })
+  const value = await api.call(false, args.kind === 'node' ? 'workflows.nodes.get' : 'workflows.get', { id: args.id })
   if (!record(value)) throw new Error('未找到该草稿或工作流')
   if (!record(value.workspace)) throw new Error('此工作流没有积木画布，请用 ui_query 查询 workflows.get 查看程序')
   return value
@@ -46,28 +46,28 @@ async function edit(api: ConsoleApi, args: Input, save: boolean) {
   }
   const source = args.workspace ?? current.workspace ?? (args.edits ? {} : undefined)
   if (!record(source)) throw new Error('请提供 workspace、edits 或已有草稿的 id')
-  const toolbox = api.ui.queries.has('blockly.toolbox') ? await api.call(false, 'blockly.toolbox', { kind: args.kind }) as Toolbox : undefined
+  const toolbox = api.ui.queries.has('workflows.toolbox') ? await api.call(false, 'workflows.toolbox', { kind: args.kind }) as Toolbox : undefined
   const canvas = workspace(source, args, toolbox)
   const input = { id: args.id, name: args.name ?? current.name, revision: args.revision ?? 0, workspace: canvas.workspace }
   if (!save) {
-    const preview = await api.call(false, node ? 'blockly.preview' : 'blockly.workflow.compile', { workspace: canvas.workspace })
+    const preview = await api.call(false, node ? 'workflows.nodes.preview' : 'workflows.workspace.compile', { workspace: canvas.workspace })
     return { ...canvas, ...record(preview) && preview }
   }
   if (!input.name) throw new Error('新建时请填写 name')
   // Node drafts can be incomplete. Publishing and workflow saves are compiled by the Blockly plugin.
   const saved = node
-    ? await api.call(true, 'blockly.save', { ...input, inputs: args.inputs ?? current.inputs, outputs: args.outputs ?? current.outputs })
-    : await api.call(true, 'blockly.workflow.save', { ...input, enabled: args.enabled ?? current.enabled ?? false,
+    ? await api.call(true, 'workflows.nodes.save', { ...input, inputs: args.inputs ?? current.inputs, outputs: args.outputs ?? current.outputs })
+    : await api.call(true, 'workflows.workspace.save', { ...input, enabled: args.enabled ?? current.enabled ?? false,
       options: { ...record(current.options) && current.options, ...record(args.options) && args.options } })
   return { ...canvas, ...record(saved) && saved }
 }
 
-const available = (ui: UiRegistry) => ui.queries.has('blockly.projects')
+const available = (ui: UiRegistry) => ui.queries.has('workflows.nodes.list')
 export const blocklyTools = [
-  operation('blockly_toolbox', '读取前端积木分类、字段和插槽说明、可拼接模板及完整示例画布。可按类型、插件、节点或选项名搜索。', 'blockly.toolbox',
+  operation('blockly_toolbox', '读取前端积木分类、字段和插槽说明、可拼接模板及完整示例画布。可按类型、插件、节点或选项名搜索。', 'workflows.toolbox',
     false, { kind, search: { type: 'string' } }, ['kind']),
-  tool('blockly_list', '列出节点草稿及版本或调度工作流。已发布节点和端口用 ui_query 查询 blockly.artifacts。', { kind }, ['kind'],
-    (api, args) => api.call(false, args.kind === 'node' ? 'blockly.projects' : 'workflows.list'), { available }),
+  tool('blockly_list', '列出节点草稿及版本或工作流。已发布节点和端口用 ui_query 查询 workflows.nodes.published。', { kind }, ['kind'],
+    (api, args) => api.call(false, args.kind === 'node' ? 'workflows.nodes.list' : 'workflows.list'), { available }),
   tool('blockly_open', '打开积木画布、修订号、端口或运行设置。orphans 是工作流中未接入开始块的顶层块。', {
     kind, id: idField, outline: { type: 'boolean', description: '大画布可只取积木 ID、字段和连接关系，省略完整程序' },
     blockId: { ...idField, description: '仅查看指定积木和它的 extraState' },
@@ -85,5 +85,5 @@ export const blocklyTools = [
     (api, input) => edit(api, input, false), { available }),
   tool('blockly_save', '创建或修改画布。新建传 name 和 workspace 或 edits，修改传 id、revision 及改动。节点仅存草稿，工作流由服务端编译并校验。', args, ['kind'],
     (api, input) => edit(api, input, true), { mutation: true, available }),
-  operation('blockly_publish', '发布指定修订的已保存节点草稿，供工作流按版本调用。', 'blockly.publish', true, { id: idField, revision }),
+  operation('blockly_publish', '发布指定修订的已保存节点草稿，供工作流按版本调用。', 'workflows.nodes.publish', true, { id: idField, revision }),
 ]
