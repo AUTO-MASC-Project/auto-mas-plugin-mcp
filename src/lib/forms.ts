@@ -6,9 +6,9 @@ import { record } from './tools.ts'
 type Call = (mutation: boolean, id: string, input: Input) => Promise<unknown>
 const scalar = (value: unknown) => ['string', 'number', 'boolean'].includes(typeof value)
 
-// Plugin editors exchange text with FieldInput. Let clients edit the JSON they carry directly.
-const jsonText = (field: Field) => field.kind === 'json' || field.kind === 'json-object'
-  || field.kind === 'file' || field.kind === 'textarea' && !!field.editor
+// Forms and lists exchange text with FieldInput. Let clients edit the JSON they carry directly.
+const jsonText = (field: Field) => field.kind === 'json' || field.kind === 'json-object' || field.kind === 'form' || field.kind === 'list'
+  || field.kind === 'file'
 
 function displayValue(field: Field, value: unknown) {
   if (jsonText(field) && typeof value === 'string' && /^\s*(?:\{|\[)/u.test(value)) {
