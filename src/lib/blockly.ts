@@ -1,5 +1,5 @@
-import type { Input, UiRegistry } from '@auto-mas/plugin-sdk/server/ui'
-import { type ConsoleApi, idField, operation, record, tool } from './tools.ts'
+import type { Input } from '@auto-mas/plugin-sdk/server/ui'
+import { type ConsoleApi, idField, type Offer, operation, record, tool } from './tools.ts'
 import { type Toolbox, outline, workspace } from './workspace.ts'
 
 const kind = { type: 'string', enum: ['node', 'workflow'], description: 'node 节点草稿，workflow 调度工作流' }
@@ -37,7 +37,7 @@ async function open(api: ConsoleApi, args: Input) {
   return value
 }
 
-async function edit(api: ConsoleApi, args: Input, save: boolean) {
+async function edit(api: ConsoleApi, args: Input, save: boolean, confirmation?: string) {
   const node = args.kind === 'node'
   const unsupported = node ? ['enabled', 'options', 'variables', 'masInitials'] : ['inputs', 'outputs']
   for (const key of unsupported) if (key in args) throw new Error('此编辑器不支持字段 ' + key)
@@ -47,7 +47,7 @@ async function edit(api: ConsoleApi, args: Input, save: boolean) {
   }
   const source = args.workspace ?? current.workspace ?? (args.edits ? {} : undefined)
   if (!record(source)) throw new Error('请提供 workspace、edits 或已有草稿的 id')
-  const toolbox = api.ui.queries.has('workflows.toolbox') ? await api.call(false, 'workflows.toolbox', { kind: args.kind }) as Toolbox : undefined
+  const toolbox = api.offer().query('workflows.toolbox') ? await api.call(false, 'workflows.toolbox', { kind: args.kind }) as Toolbox : undefined
   const canvas = workspace(source, args, toolbox)
   const input = { id: args.id, name: args.name ?? current.name, revision: args.revision ?? 0, workspace: canvas.workspace }
   if (!save) {
@@ -58,16 +58,17 @@ async function edit(api: ConsoleApi, args: Input, save: boolean) {
   if (!input.name) throw new Error('新建时请填写 name')
   // Node drafts can be incomplete. Publishing and workflow saves are compiled by the Blockly plugin.
   const saved = node
-    ? await api.call(true, 'workflows.nodes.save', { ...input, inputs: args.inputs ?? current.inputs, outputs: args.outputs ?? current.outputs })
+    ? await api.call(true, 'workflows.nodes.save', { ...input, inputs: args.inputs ?? current.inputs, outputs: args.outputs ?? current.outputs }, confirmation)
     : await api.call(true, 'workflows.workspace.save', { ...input, enabled: args.enabled ?? current.enabled ?? false,
-      options: { ...record(current.options) && current.options, ...record(args.options) && args.options } })
+      options: { ...record(current.options) && current.options, ...record(args.options) && args.options } }, confirmation)
   return { ...canvas, ...record(saved) && saved }
 }
 
-const available = (ui: UiRegistry) => ui.queries.has('workflows.nodes.list')
+const available = (offer: Offer) => offer.query('workflows.nodes.list')
+const saves = (offer: Offer) => offer.action('workflows.nodes.save', 'workflows.workspace.save')
 export const blocklyTools = [
   operation('blockly_toolbox', '读取前端积木分类、字段和插槽说明、可拼接模板及完整示例画布。可按类型、插件、节点或选项名搜索。', 'workflows.toolbox',
-    false, { kind, search: { type: 'string' } }, ['kind']),
+    'read', { kind, search: { type: 'string' } }, ['kind']),
   tool('blockly_list', '列出节点草稿及版本或工作流。已发布节点和端口用 ui_query 查询 workflows.nodes.published。', { kind }, ['kind'],
     (api, args) => api.call(false, args.kind === 'node' ? 'workflows.nodes.list' : 'workflows.list'), { available }),
   tool('blockly_open', '打开积木画布、修订号、端口或运行设置。orphans 是工作流中未接入开始块的顶层块。', {
@@ -86,6 +87,6 @@ export const blocklyTools = [
   tool('blockly_preview', '在副本上试改积木，不会保存或发布。工作流返回画布和编译出的程序；节点返回画布、节点程序，并用 input 试运行一次，给出 output、logs 和节点自己报的 error。', args, ['kind'],
     (api, input) => edit(api, input, false), { available }),
   tool('blockly_save', '创建或修改画布。新建传 name 和 workspace 或 edits，修改传 id、revision 及改动。节点仅存草稿，工作流由服务端编译并校验。', args, ['kind'],
-    (api, input) => edit(api, input, true), { mutation: true, available }),
-  operation('blockly_publish', '发布指定修订的已保存节点草稿，供工作流按版本调用。', 'workflows.nodes.publish', true, { id: idField, revision }),
+    (api, input, confirmation) => edit(api, input, true, confirmation), { effect: 'write', available: saves }),
+  operation('blockly_publish', '发布指定修订的已保存节点草稿，供工作流按版本调用。', 'workflows.nodes.publish', 'write', { id: idField, revision }),
 ]

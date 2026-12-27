@@ -3,7 +3,7 @@ import type { SchemaNode } from '@auto-mas/plugin-sdk/server/schema'
 import type { Component, Field, Input, OptionResult, Page } from '@auto-mas/plugin-sdk/server/ui'
 import { record } from './tools.ts'
 
-type Call = (mutation: boolean, id: string, input: Input) => Promise<unknown>
+type Call = (mutation: boolean, id: string, input: Input, confirmation?: string) => Promise<unknown>
 const scalar = (value: unknown) => ['string', 'number', 'boolean'].includes(typeof value)
 
 // Forms and lists exchange text with FieldInput. Let clients edit the JSON they carry directly.
@@ -72,7 +72,7 @@ function protectedSchema(node?: SchemaNode): boolean {
     Object.values(node.dict ?? {}).some(protectedSchema) || !!node.list?.some(protectedSchema)
 }
 
-export async function form(page: Page, args: Input, call: Call, submit: boolean) {
+export async function form(page: Page, args: Input, call: Call, submit: boolean, confirmation?: string) {
   const { widget, id, componentIndex } = selectForm(page, args)
   const { values: patch = {}, clearSecrets = [], refresh = false } = args
   if (!record(patch)) throw new Error('values 必须是对象')
@@ -97,7 +97,7 @@ export async function form(page: Page, args: Input, call: Call, submit: boolean)
     const hidden = protectedSchema(schema)
     if (!submit) return { ...info, fixed, schema, values: hidden ? {} : { config }, hidden, validation: '提交时由插件校验完整的 values.config' }
     if (!Object.hasOwn(patch, 'config')) throw new Error('请在 values.config 中提供完整配置')
-    const result = await call(!!action, id, { config, ...(action ? fixed : queryInput) })
+    const result = await call(!!action, id, { config, ...(action ? fixed : queryInput) }, confirmation)
     return { ...info, result: hidden ? undefined : result, successHref: widget.successHref }
   }
 
@@ -157,7 +157,7 @@ export async function form(page: Page, args: Input, call: Call, submit: boolean)
   const input = Object.fromEntries(visible.filter(({ key }) => draft[key] != null).map(({ key }) => [key, draft[key]]))
   if (cleared.size) input.$clearSecrets = [...cleared]
   const payload = { ...input, ...(action ? fixed : queryInput) }
-  const result = await call(!!action, id, payload)
+  const result = await call(!!action, id, payload, confirmation)
   // Some third-party actions return a copy of the submitted row.
   const secrets = new Set(fields.filter(privateField).map(field => field.key))
   const safeResult = secrets.size && result != null ? JSON.parse(JSON.stringify(result, (key, value) =>

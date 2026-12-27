@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
-import type { Input, UiRegistry } from '@auto-mas/plugin-sdk/server/ui'
-import { type ConsoleApi, idField, record, tool } from './tools.ts'
+import type { Input } from '@auto-mas/plugin-sdk/server/ui'
+import { type ConsoleApi, idField, type Offer, record, tool } from './tools.ts'
 
 const queueKeys = ['name', 'enabled', 'items', 'triggers', 'planIds', 'executionTarget', 'scriptBefore', 'scriptAfter', 'extensions']
 const planKeys = ['name', 'adapter', 'description', 'referenceScriptId', 'cycle', 'base', 'days', 'dates']
@@ -58,7 +58,7 @@ const hints = {
   rules: 'kinds 按通知类型填开关。channels 按渠道 ID 修改 enabled、minLevel、queueDigest 和 overrides。覆盖值为 always、never 或 null（恢复按级别）。',
 }
 
-async function edit(api: ConsoleApi, args: Input, save: boolean) {
+async function edit(api: ConsoleApi, args: Input, save: boolean, confirmation?: string) {
   const kind = args.kind as keyof typeof hints
   const id = args.id as string | undefined
   const data = await load(api, kind, id)
@@ -90,11 +90,11 @@ async function edit(api: ConsoleApi, args: Input, save: boolean) {
   if (kind === 'plugin') {
     if (!data.context.editable) throw new Error('当前插件配置不可编辑')
     if (!Object.hasOwn(patch, 'config')) throw new Error('请提供 values.config')
-    return api.call(true, 'plugins.save', { id, profileId: data.profileId, config: values.config })
+    return api.call(true, 'plugins.save', { id, profileId: data.profileId, config: values.config }, confirmation)
   }
-  if (kind === 'plan') return api.call(true, 'plans.save', { ...values, id, loaded: data.loaded })
-  if (kind === 'rules') return api.call(true, 'notification-center.rules.save', { rules: values })
-  return api.call(true, 'queues.save', { ...values, id })
+  if (kind === 'plan') return api.call(true, 'plans.save', { ...values, id, loaded: data.loaded }, confirmation)
+  if (kind === 'rules') return api.call(true, 'notification-center.rules.save', { rules: values }, confirmation)
+  return api.call(true, 'queues.save', { ...values, id }, confirmation)
 }
 
 const args = {
@@ -103,11 +103,12 @@ const args = {
   values: { type: 'object', minProperties: 1, description: '递归合并修改，数组整体替换。插件配置放在 config 中。' },
   replace: { type: 'boolean', description: '设为 true 时 values 是完整配置，省略的字段将重置' },
 }
-const available = (ui: UiRegistry) => ['plans.get', 'queues.config', 'plugins.detail'].some(id => ui.queries.has(id))
+const opens = (offer: Offer) => offer.query('plans.get', 'queues.config', 'plugins.detail', 'notification-center.rules')
+const saves = (offer: Offer) => offer.action('plans.save', 'queues.save', 'plugins.save', 'notification-center.rules.save')
 
 export const editorTools = [
   tool('editor_open', '打开原生编辑器，获取当前值、版本、选项和提示。队列、计划、推送规则可带 values 试合并修改，不写入。', args, ['kind'],
-    (api, input) => edit(api, input, false), { available }),
+    (api, input) => edit(api, input, false), { available: opens }),
   tool('editor_save', '新建或修改队列、计划，保存插件当前配置或推送规则。先 editor_open 读取，复用控制台保存校验。', args, ['kind', 'values'],
-    (api, input) => edit(api, input, true), { mutation: true, available }),
+    (api, input, confirmation) => edit(api, input, true, confirmation), { effect: 'write', available: saves }),
 ]
