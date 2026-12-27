@@ -27,6 +27,7 @@ const args = {
       overdue: { enum: ['continue', 'fail', 'pause'] }, busyWaitMinutes: { type: ['number', 'null'] } } },
   variables: { type: 'array', description: '完整的工作流变量列表 [{id,name,type}]', items: { type: 'object', required: ['id', 'name', 'type'] } },
   masInitials: { type: 'object', description: '完整的工作流初值表，键是变量 ID' },
+  input: { description: '节点试运行的输入，任意 JSON，缺省为空对象。仅 blockly_preview 且 kind=node 时使用' },
 }
 
 async function open(api: ConsoleApi, args: Input) {
@@ -50,7 +51,8 @@ async function edit(api: ConsoleApi, args: Input, save: boolean) {
   const canvas = workspace(source, args, toolbox)
   const input = { id: args.id, name: args.name ?? current.name, revision: args.revision ?? 0, workspace: canvas.workspace }
   if (!save) {
-    const preview = await api.call(false, node ? 'workflows.nodes.preview' : 'workflows.workspace.compile', { workspace: canvas.workspace })
+    const preview = node ? await api.call(false, 'workflows.nodes.preview', { workspace: canvas.workspace, input: args.input })
+      : await api.call(false, 'workflows.workspace.compile', { workspace: canvas.workspace })
     return { ...canvas, ...record(preview) && preview }
   }
   if (!input.name) throw new Error('新建时请填写 name')
@@ -81,7 +83,7 @@ export const blocklyTools = [
         variables: canvas.workspace.variables, masInitials: canvas.workspace.masInitials,
         blocks: outline(canvas.workspace, args.blockId as string | undefined) }
     }, { available }),
-  tool('blockly_preview', '在副本上试改积木，返回画布及编译的 Node.js 源码或工作流程序。不会保存、发布或运行。', args, ['kind'],
+  tool('blockly_preview', '在副本上试改积木，不会保存或发布。工作流返回画布和编译出的程序；节点返回画布、节点程序，并用 input 试运行一次，给出 output、logs 和节点自己报的 error。', args, ['kind'],
     (api, input) => edit(api, input, false), { available }),
   tool('blockly_save', '创建或修改画布。新建传 name 和 workspace 或 edits，修改传 id、revision 及改动。节点仅存草稿，工作流由服务端编译并校验。', args, ['kind'],
     (api, input) => edit(api, input, true), { mutation: true, available }),

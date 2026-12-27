@@ -38,14 +38,14 @@ MAA 的 CLI 任务可用 `ui_query` 查询 `maa.task.settings`，传入 `scriptI
 
 ## 自定义节点与工作流
 
-启用工作流插件。调用已发布节点需要 Node.js 执行插件。工具箱和连接检查由工作流插件的 `workflows.toolbox` 查询提供。工作流列表、详情和运行操作也可以直接用 `workflows.*` 查询或操作访问。
+启用工作流插件。工具箱和连接检查由工作流插件的 `workflows.toolbox` 查询提供。工作流列表、详情和运行操作也可以直接用 `workflows.*` 查询或操作访问。
 
 | 工具 | 用法 |
 | --- | --- |
 | `blockly_toolbox` | 传 `kind` 为 `node` 或 `workflow`。按 `search` 搜索分类、类型、节点或选项，读取可拼接的 `template`、字段、插槽和完整 `example`。 |
 | `blockly_list` | 按 `kind` 列出节点草稿及发布版本，或工作流列表。 |
 | `blockly_open` | 传 `kind` 和 `id` 读取画布及版本。大画布可用 `outline: true` 查看连接关系，或传 `blockId` 检查单个积木。 |
-| `blockly_preview` | 在副本上应用修改，检查连接并返回节点的 Node.js 源码或工作流的编译程序。不会写入或执行。 |
+| `blockly_preview` | 在副本上应用修改并检查连接，不会写入。工作流返回编译出的程序；节点返回节点程序，并用 `input` 试运行一次，给出输出、日志和节点自己报的错误。 |
 | `blockly_save` | 新建时传 `kind`、`name` 和 `workspace` 或 `edits`。修改时传 `id`、`revision` 和改动。节点可存未完成草稿，工作流保存时还会校验引用和运行设置。新工作流默认停用。 |
 | `blockly_publish` | 传已保存节点的 `id` 和 `revision` 发布版本。查询 `workflows.nodes.published` 查看各版本端口。 |
 
