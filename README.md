@@ -111,7 +111,7 @@ MAA 的 CLI 任务可用 `ui_query` 查询 `maa.task.settings`，传入 `scriptI
 
 ## 本地开发
 
-需要 Node.js 24+，以及提供能力清单和访问令牌的 Runtime 与插件 SDK（0.14.2 和 0.4.3 之后的版本）。Runtime 过旧时插件会提示更新。在 MASzuran 源码树中开发时，将本仓检出到 `external/plugin-mcp`，先在主仓安装工作区依赖并运行 `node packages/plugin-sdk/build.mjs`。独立检出时须另行提供兼容的 SDK peer，确保可解析 `@auto-mas/plugin-sdk/server/fields`。
+需要 Node.js 24+，以及提供能力清单和访问令牌的 Runtime 与插件 SDK（Runtime 0.15.0、SDK 0.5.0 及之后的兼容版本）。Runtime 过旧时插件会提示更新。在 MASzuran 源码树中开发时，将本仓检出到 `external/plugin-mcp`，先在主仓安装工作区依赖并运行 `node packages/plugin-sdk/build.mjs`。独立检出时须另行提供兼容的 SDK peer，确保可解析 `@auto-mas/plugin-sdk/server/fields`。
 
 在本仓运行 `corepack yarn install --immutable`、`corepack yarn typecheck` 和 `corepack yarn build`。将本仓作为 `mcp` 的官方开发工作区登记到 MASzuran。
 
