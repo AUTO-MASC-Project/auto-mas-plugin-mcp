@@ -1,6 +1,6 @@
 # @auto-mas/auto-mas-plugin-mcp
 
-让 AI 助手通过 MCP 使用 MASzuran。它用一个登录账号的访问令牌连接，能做的事与这个账号登录网页后完全相同：2 级账号只能操作授权给它的游戏账号，4 级及以上可以使用全部功能。权限由宿主判断，不需要在插件里另外授予。
+让 AI 助手通过 MCP 使用 MASuzuran。它用一个登录账号的访问令牌连接，能做的事与这个账号登录网页后完全相同：2 级账号只能操作授权给它的游戏账号，4 级及以上可以使用全部功能。权限由宿主判断，不需要在插件里另外授予。
 
 ## 连接
 
@@ -15,7 +15,7 @@
 - Agent 读到的账号名称、设置和日志会发送给对应的 AI 服务商。
 - 日志、通知和网页里的文字可能诱导 Agent 做没有要求的事。只连接可信的客户端。
 - 3 级账号能操作所有游戏账号、队列和设备。
-- 4 级及以上等于交出运行 MASzuran 的 Windows 账号：安装的插件和前后脚本不受隔离，还能修改其他登录账号的权限。
+- 4 级及以上等于交出运行 MASuzuran 的 Windows 账号：安装的插件和前后脚本不受隔离，还能修改其他登录账号的权限。
 
 ## 确认和记录
 
@@ -111,8 +111,8 @@ MAA 的 CLI 任务可用 `ui_query` 查询 `maa.task.settings`，传入 `scriptI
 
 ## 本地开发
 
-需要 Node.js 24+，以及提供能力清单和访问令牌的 Runtime 与插件 SDK（Runtime 0.15.0、SDK 0.5.0 及之后的兼容版本）。Runtime 过旧时插件会提示更新。在 MASzuran 源码树中开发时，将本仓检出到 `external/plugin-mcp`，先在主仓安装工作区依赖并运行 `node packages/plugin-sdk/build.mjs`。独立检出时须另行提供兼容的 SDK peer，确保可解析 `@auto-mas/plugin-sdk/server/fields`。
+需要 Node.js 24+，以及提供能力清单和访问令牌的 Runtime 与插件 SDK（Runtime 0.15.0、SDK 0.5.0 及之后的兼容版本）。Runtime 过旧时插件会提示更新。在 MASuzuran 源码树中开发时，将本仓检出到 `external/plugin-mcp`，先在主仓安装工作区依赖并运行 `node packages/plugin-sdk/build.mjs`。独立检出时须另行提供兼容的 SDK peer，确保可解析 `@auto-mas/plugin-sdk/server/fields`。
 
-在本仓运行 `corepack yarn install --immutable`、`corepack yarn typecheck` 和 `corepack yarn build`。将本仓作为 `mcp` 的官方开发工作区登记到 MASzuran。
+在本仓运行 `corepack yarn install --immutable`、`corepack yarn typecheck` 和 `corepack yarn build`。将本仓作为 `mcp` 的官方开发工作区登记到 MASuzuran。
 
 源码取自 [AUTO-MAS-Cordis-MCP](https://github.com/AUTO-MAS-Project/AUTO-MAS-Cordis-MCP/tree/355bff4f9d8716a90d68d714409798d2c19de23e/plugins/mcp)，本仓独立维护。

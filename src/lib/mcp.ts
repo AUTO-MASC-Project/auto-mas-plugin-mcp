@@ -55,7 +55,7 @@ export function mcp(ctx: Parameters<UiRegistry['route']>[0], runtime: FeatureRun
       call: (mutation, id, args, confirmation) => api.invoke(mutation ? 'action' : 'query', id, args, confirmation),
     }
     const caller = current()
-    const server = new Server({ name: 'maszuran', version: runtime.version }, {
+    const server = new Server({ name: 'masuzuran', version: runtime.version }, {
       capabilities: { tools: {} }, instructions: instructions(caller.actor, ui.capabilities(caller)),
     })
     server.setRequestHandler(ListToolsRequestSchema, () => {
