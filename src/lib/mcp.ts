@@ -1,6 +1,7 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { CallToolRequestSchema, ListToolsRequestSchema, type CallToolResult } from '@modelcontextprotocol/sdk/types.js'
+import { errorText } from '@auto-mas/plugin-sdk/server/logging'
 import type { FeatureRuntime } from '@auto-mas/plugin-sdk/server/features'
 import type { Confirmation, Input, UiAccess, UiRegistry } from '@auto-mas/plugin-sdk/server/ui'
 import { blocklyTools } from './blockly.ts'
@@ -70,6 +71,8 @@ export function mcp(ctx: Parameters<UiRegistry['route']>[0], runtime: FeatureRun
         return { content: value instanceof Contents ? value.items : resultContent(value) }
       } catch (error) {
         if (error instanceof Error && error.name === 'ConfirmationRequired') return confirmationResult((error as Error & { confirmation: Confirmation }).confirmation)
+        // 参数有误或没有权限会直接答复客户端，不是 MASuzuran 出了问题。
+        ctx.logger('mcp').debug('工具 %s 调用失败：%s', params.name, errorText(error))
         const field = record(error) && typeof (error as Input).field === 'string' ? (error as Input).field + '：' : ''
         return { isError: true, content: [{ type: 'text', text: field + (error instanceof Error ? error.message : String(error)) }] }
       }
